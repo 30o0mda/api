@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -24,6 +24,10 @@ class User extends Authenticatable implements JWTSubject
         'name',
         'email',
         'mobile',
+        'email_code',
+        'mobile_code',
+        'email_verified_at',
+        'mobile_verified_at',
         'password',
     ];
 
@@ -46,7 +50,7 @@ class User extends Authenticatable implements JWTSubject
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            // 'password' => 'hashed',
         ];
     }
 

@@ -12,10 +12,11 @@ Route::group([
 
 ], function ($router) {
 
-    Route::post('login', [AuthController::class, 'login'])->middleware('auth');
+    Route::post('login', [AuthController::class, 'login']);
     Route::post('register', [AuthController::class, 'register']);
-    Route::post('logout', [AuthController::class, 'logout']);
+    Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:api');
     Route::post('refresh', [AuthController::class, 'refresh']);
-    Route::get('me', [AuthController::class, 'me']);
+    Route::post('me', [AuthController::class, 'me']);
+    Route::post('resend/code', [AuthController::class, 'ResendActiveCode']);
 
 });

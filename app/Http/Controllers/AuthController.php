@@ -2,21 +2,45 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\VerifyEmailByCode;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
+use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
-class AuthController extends Controller // ✅ يرث من Controller
+class AuthController extends Controller
 {
     public function __construct()
     {
         // $this->middleware('auth:api', ['except' => ['login', 'register']]);
     }
 
+    public function ResendActiveCode(Request $request){
+        $data = $request->validate([
+            'code_type' => ['required','in:email,mobile'],
+        ]);
+        if($request->code_type =='mobile'){
+            // event(new VerifyEmailByCode(User::find(authApi()->id())));
+        }elseif($request->code_type =='email'){
+            // dd($request->code_type == 'email');
+            event(new VerifyEmailByCode(user::find(authApi()->id())));
+        }
+    }
+
     public function register(RegisterRequest $request)
     {
-        return $request->all();
+        $data = $request->validated();
+        $data['password'] = Hash::make($request->password);
+        $data['mobile'] = ltrim($request->mobile, '0');
+        $data['email_code'] = rand(00000, 99999);
+        $data['mobile_code'] = rand(00000, 99999);
+        $user = User::create($data);
+        $credentials = ['email' => $user->email, 'password' => $request->password];
 
+        return $this->login($credentials);
     }
 
     /**
@@ -24,15 +48,28 @@ class AuthController extends Controller // ✅ يرث من Controller
      *
      * @return \Illuminate\Http\JsonResponse
      */
-    public function login()
+    public function login(array $creden=null)
     {
-        $credentials = request(['email', 'password']);
-
-        if (! $token = auth()->attempt($credentials)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+        $credentials = [
+            'password' => request('password'),
+        ];
+        if(filter_var(request('account'), filter: FILTER_VALIDATE_EMAIL)){
+            $credentials['email'] = request('account');
+        }elseif(intval(request('account'))){
+            $credentials['mobile'] = ltrim(request('account'), '0');
         }
 
-        return $this->respondWithToken($token);
+        $attemp = !empty($creden) ? $creden : $credentials;
+
+        if (!$token = authApi()->attempt($attemp)) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+        $data = [];
+        $data['token']= $this->respondWithToken(token: $token)->original;
+        $data['need_mobile_verified'] = authApi()->user()->mobile_verified_at == null;
+        $data['need_email_verified'] = authApi()->user()->email_verified_at == null;
+
+        return res_data($data,__('main.login.msg'));
     }
 
     /**
@@ -42,7 +79,10 @@ class AuthController extends Controller // ✅ يرث من Controller
      */
     public function me()
     {
-        return response()->json(auth()->user());
+        $user = authApi()->user()->only('id','name','email','mobile');
+        $message = trans('main.user_data' , ['id' => authApi()->user()->id]);
+        return res_data($user,$message);
+
     }
 
     /**
@@ -52,9 +92,9 @@ class AuthController extends Controller // ✅ يرث من Controller
      */
     public function logout()
     {
-        auth()->logout();
+        authApi()->logout();
 
-        return response()->json(['message' => 'Successfully logged out']);
+        return res_data([],__('main.logout.msg'));
     }
 
     /**
@@ -64,7 +104,9 @@ class AuthController extends Controller // ✅ يرث من Controller
      */
     public function refresh()
     {
-        return $this->respondWithToken(auth()->refresh());
+        $token=$this->respondWithToken(authApi()->refresh());
+         return res_data($token);
+         // change token in header request by bearer token instead of token
     }
 
     /**
@@ -79,7 +121,7 @@ class AuthController extends Controller // ✅ يرث من Controller
         return response()->json([
             'access_token' => $token,
             'token_type' => 'bearer',
-            'expires_in' => auth()->factory()->getTTL() * 60
+            'expires_in' => authApi()->factory()->getTTL() * 60
         ]);
     }
 }
