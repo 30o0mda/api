@@ -18,5 +18,6 @@ Route::group([
     Route::post('refresh', [AuthController::class, 'refresh']);
     Route::post('me', [AuthController::class, 'me']);
     Route::post('resend/code', [AuthController::class, 'ResendActiveCode']);
+    Route::post('active/code', [AuthController::class, 'active_code']);
 
 });

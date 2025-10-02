@@ -1,7 +1,10 @@
 <?php
 
+use App\Events\VerifyEmail;
 use App\Http\Middleware\ApiLang;
+use App\Listeners\TestListener;
 use App\Listeners\VerifyEmailByCodeFired;
+use App\Listeners\VerifyEmailFired;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,7 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })
-    ->withEvents(discover: [
-        VerifyEmailByCodeFired::class
+    ->withEvents([
+
+        [VerifyEmail::class,        VerifyEmailFired::class],
+        VerifyEmailFired::class ,
+        TestListener::class
+
     ])
     ->create();

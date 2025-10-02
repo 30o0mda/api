@@ -14,10 +14,10 @@ return new class extends Migration {
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
-            $table->string('email_code')->unique();
+            $table->string('email_code')->unique()->nullable();
             $table->timestamp('email_verified_at')->nullable();
-            $table->integer('mobile')->unique();
-            $table->integer('mobile_code')->unique();
+            $table->bigInteger('mobile')->unique();
+            $table->integer('mobile_code')->unique()->nullable();
             $table->timestamp('mobile_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
